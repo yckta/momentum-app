@@ -9,3 +9,9 @@ momentum.enc.json
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Windows desktop packaging outputs (never commit these)
+desktop/node_modules/
+desktop/web/
+desktop/dist/
+desktop/*.log

@@ -1,0 +1,50 @@
+{
+  "name": "momentum-desktop",
+  "productName": "Momentum",
+  "version": "7.3.0",
+  "description": "Momentum offline-first Windows application based on the original web source",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "bundle:web": "node prepare-web.mjs",
+    "verify": "node verify-web.mjs",
+    "test": "node --test",
+    "dist:win": "electron-builder --win portable nsis --x64 --publish never",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0",
+    "@fontsource-variable/vazirmatn": "5.3.0"
+  },
+  "build": {
+    "appId": "app.momentum.personal",
+    "productName": "Momentum",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "package.json",
+      "main.cjs",
+      "resolve-app-request.cjs",
+      "web/**/*",
+      "!**/*.map"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": ["portable", "nsis"]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "Momentum-${version}-${arch}-Setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Momentum-${version}-${arch}-Portable.${ext}"
+    }
+  }
+}

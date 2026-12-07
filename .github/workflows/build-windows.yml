@@ -1,0 +1,87 @@
+name: Build Momentum Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-windows.yml'
+      - 'desktop/**'
+      - 'assets/**'
+      - 'index.html'
+      - 'icon*.png'
+      - 'icon.svg'
+      - 'manifest.webmanifest'
+      - 'tests/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: momentum-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-exe:
+    name: Windows x64 - Portable + Setup
+    runs-on: windows-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout the latest Momentum sources
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test Momentum web application
+        shell: pwsh
+        run: node --test
+
+      - name: Test desktop protocol security
+        working-directory: desktop
+        shell: pwsh
+        run: npm test
+
+      - name: Install packaging dependencies
+        working-directory: desktop
+        shell: pwsh
+        run: npm install --no-audit --no-fund
+
+      - name: Create offline bundle (including Persian font)
+        working-directory: desktop
+        shell: pwsh
+        run: npm run bundle:web
+
+      - name: Validate bundled application
+        working-directory: desktop
+        shell: pwsh
+        run: npm run verify
+
+      - name: Build Windows installer and portable executables
+        working-directory: desktop
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist:win
+
+      - name: Create SHA256 checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path 'desktop/dist/*.exe' | ForEach-Object {
+            $digest = (Get-FileHash -Path $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$digest  $($_.Name)" | Set-Content -Path "$($_.FullName).sha256" -Encoding utf8
+          }
+
+      - name: Upload Windows EXE files to Actions artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Momentum-Windows-x64
+          path: |
+            desktop/dist/*Portable*.exe
+            desktop/dist/*Setup*.exe
+            desktop/dist/*.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
